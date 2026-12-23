@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { ArrowLeftRight, Armchair, CalendarDays, MapPin, Search, UsersRound } from 'lucide-react';
 import { AIRPORTS, DEMO_ROUTES, type DemoRoute } from '../lib/airports';
 
@@ -31,8 +31,8 @@ type Props = {
 
 export function FlightSearchForm({ initial, compact = false }: Props) {
   const navigate = useNavigate();
-  const uid = useId();
   const [origin, setOrigin] = useState(initial?.origin ?? 'CGK');
+  const uid = useId();
   const [destination, setDestination] = useState(initial?.destination ?? 'DPS');
   const [departureDate, setDepartureDate] = useState(initial?.departure_date ?? '2026-12-20');
   const [passengers, setPassengers] = useState(initial?.passengers ?? 1);
@@ -192,7 +192,7 @@ export function DemoRouteLinks({
 }) {
   return (
     <div className={`demo-routes ${className}`}>
-      <span className="demo-routes-label">Jadwal contoh · 20–21 Des 2026</span>
+      <span className="demo-routes-label">Jadwal tersedia · 20–21 Des 2026</span>
       <div className="demo-route-list">
         {DEMO_ROUTES.map((route) => {
           const isActive =
@@ -201,27 +201,23 @@ export function DemoRouteLinks({
             active.destination === route.destination &&
             active.date === route.date;
           return (
-            <button
+            <Link
               key={`${route.origin}-${route.destination}-${route.date}`}
-              type="button"
+              to={buildSearchUrl({
+                origin: route.origin,
+                destination: route.destination,
+                departure_date: route.date,
+                passengers,
+                cabin_class: cabinClass,
+              })}
               className={`demo-chip ${isActive ? 'is-active' : ''}`}
-              onClick={() => {
-                window.location.assign(
-                  buildSearchUrl({
-                    origin: route.origin,
-                    destination: route.destination,
-                    departure_date: route.date,
-                    passengers,
-                    cabin_class: cabinClass,
-                  }),
-                );
-              }}
+              aria-current={isActive ? 'page' : undefined}
             >
               <span className="demo-chip-code">
                 {route.origin} <span aria-hidden="true">→</span> {route.destination}
               </span>
               <span className="demo-chip-note">{route.note}</span>
-            </button>
+            </Link>
           );
         })}
       </div>

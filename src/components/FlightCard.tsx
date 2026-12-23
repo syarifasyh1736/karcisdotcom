@@ -6,7 +6,6 @@ import {
   cabinLabel,
   formatDuration,
   formatIDR,
-  formatShortDate,
   formatTime,
   timeZoneLabel,
 } from '../lib/format';
@@ -29,6 +28,7 @@ export function FlightCard({ flight, query, index = 0 }: Props) {
     }).toString();
 
   const lowSeats = flight.seats_left <= query.passengers + 5;
+  const soldOut = flight.seats_left === 0;
 
   return (
     <article className="flight-card" style={{ animationDelay: `${Math.min(index, 8) * 55}ms` }}>
@@ -44,9 +44,9 @@ export function FlightCard({ flight, query, index = 0 }: Props) {
             </span>
           </div>
         </div>
-        <span className={`seat-pill ${lowSeats ? 'seat-pill--low' : ''}`}>
+        <span className={`seat-pill ${lowSeats ? 'seat-pill--low' : ''} ${soldOut ? 'seat-pill--out' : ''}`}>
           <Armchair size={14} aria-hidden="true" />
-          {flight.seats_left > 0 ? `Sisa ${flight.seats_left} kursi` : 'Kursi habis'}
+          {soldOut ? 'Kursi habis' : lowSeats ? `Tersisa ${flight.seats_left} kursi` : `${flight.seats_left} kursi tersedia`}
         </span>
       </div>
 
@@ -80,17 +80,14 @@ export function FlightCard({ flight, query, index = 0 }: Props) {
         </div>
 
         <div className="flight-price">
-          <span className="flight-price-label">Mulai dari</span>
           <strong className="flight-price-value">{formatIDR(flight.price_cents)}</strong>
-          <span className="flight-price-sub">/ penumpang</span>
+          <span className="flight-price-sub">per penumpang</span>
           {query.passengers > 1 ? (
             <span className="flight-price-total">
               <UsersRound size={13} aria-hidden="true" />
-              {formatIDR(flight.total_price_cents)} untuk {query.passengers} orang
+              Total {formatIDR(flight.total_price_cents)}
             </span>
-          ) : (
-            <span className="flight-price-total">Harga akhir, tanpa biaya tersembunyi</span>
-          )}
+          ) : null}
         </div>
       </div>
 
@@ -106,24 +103,23 @@ export function FlightCard({ flight, query, index = 0 }: Props) {
               Bisa direfund
             </span>
           ) : (
-            <span className="perk">Non-refundable</span>
+            <span className="perk">Tidak bisa direfund</span>
           )}
           <span className="perk perk--ok">
             <Check size={14} aria-hidden="true" />
-            Konfirmasi instan
+            Harga akhir
           </span>
         </div>
         <div className="flight-card-actions">
-          <span className="flight-date-inline">{formatShortDate(flight.departure_at, flight.origin_code)}</span>
           <Link
             to={bookingUrl}
-            className={`button button--primary button--sm ${flight.seats_left === 0 ? 'is-disabled' : ''}`}
-            aria-disabled={flight.seats_left === 0}
+            className={`button button--primary button--sm ${soldOut ? 'is-disabled' : ''}`}
+            aria-disabled={soldOut}
             onClick={(event) => {
-              if (flight.seats_left === 0) event.preventDefault();
+              if (soldOut) event.preventDefault();
             }}
           >
-            Pilih penerbangan
+            {soldOut ? 'Tidak tersedia' : 'Pilih'}
           </Link>
         </div>
       </div>

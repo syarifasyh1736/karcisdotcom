@@ -1,22 +1,34 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, PlaneTakeoff, SlidersHorizontal } from 'lucide-react';
+import {
+  CalendarDays,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  PencilLine,
+  PlaneTakeoff,
+  SlidersHorizontal,
+  UsersRound,
+} from 'lucide-react';
 import { api, type FlightSort, type CabinClass } from '../lib/api';
 import { cityOf } from '../lib/airports';
-import { cabinLabel, formatCalendarDate, isPastDate } from '../lib/format';
+import { cabinLabel, formatCalendarDate } from '../lib/format';
 import { DemoRouteLinks, FlightSearchForm, type SearchValues } from '../components/SearchForm';
 import { FlightCard } from '../components/FlightCard';
 import { EmptyState, ErrorNotice, Spinner } from '../components/ui';
 
-const SORTS: { value: FlightSort; label: string }[] = [
-  { value: 'departure', label: 'Berangkat paling awal' },
-  { value: 'price', label: 'Harga termurah' },
-  { value: 'duration', label: 'Durasi tercepat' },
+const SORTS: { value: FlightSort; label: string; short: string }[] = [
+  { value: 'departure', label: 'Berangkat paling awal', short: 'Berangkat' },
+  { value: 'price', label: 'Harga termurah', short: 'Termurah' },
+  { value: 'duration', label: 'Durasi tercepat', short: 'Tercepat' },
 ];
 
 export function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const [formOpen, setFormOpen] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth >= 900,
+  );
 
   const origin = (searchParams.get('origin') ?? '').toUpperCase();
   const destination = (searchParams.get('destination') ?? '').toUpperCase();
@@ -93,7 +105,7 @@ export function SearchPage() {
                     {cityOf(origin)} <span className="title-arrow">→</span> {cityOf(destination)}
                   </>
                 ) : (
-                  'Tentukan rute penerbanganmu'
+                  'Mau terbang ke mana?'
                 )}
               </h1>
             </div>
@@ -103,13 +115,30 @@ export function SearchPage() {
                   <CalendarDays size={14} aria-hidden="true" />
                   {formatCalendarDate(date, 'short')}
                 </span>
-                <span>{passengers} penumpang</span>
+                <span>
+                  <UsersRound size={14} aria-hidden="true" />
+                  {passengers} penumpang
+                </span>
                 <span>{cabinLabel(cabinClass)}</span>
               </div>
             ) : null}
           </div>
 
-          <div className="search-card search-card--compact">
+          {hasQuery ? (
+            <button
+              type="button"
+              className="edit-search-toggle"
+              aria-expanded={formOpen}
+              aria-controls="search-form-panel"
+              onClick={() => setFormOpen((open) => !open)}
+            >
+              <PencilLine size={15} aria-hidden="true" />
+              {formOpen ? 'Tutup pencarian' : 'Ubah rute, tanggal, atau penumpang'}
+              <ChevronDown size={16} aria-hidden="true" className={formOpen ? 'is-open' : ''} />
+            </button>
+          ) : null}
+
+          <div id="search-form-panel" className={`search-card search-card--compact search-form-panel ${hasQuery && !formOpen ? 'is-collapsed' : ''}`}>
             <FlightSearchForm
               key={`${origin}|${destination}|${date}|${passengers}|${cabinClass}`}
               initial={initial}
@@ -141,36 +170,35 @@ export function SearchPage() {
               <div className="results-toolbar">
                 <div>
                   <h2>
-                    {query.isLoading ? 'Mencari penerbangan…' : `${totalItem} penerbangan ditemukan`}
+                    {query.isLoading
+                      ? 'Mencari penerbangan…'
+                      : flights.length === 0
+                        ? 'Tidak ada penerbangan'
+                        : `${totalItem} penerbangan tersedia`}
                   </h2>
                   {query.isFetching && !query.isLoading ? <Spinner size={15} label="Memperbarui" /> : null}
                 </div>
-                <div className="sort-control" role="group" aria-label="Urutkan hasil">
-                  <span className="sort-label">
-                    <SlidersHorizontal size={14} aria-hidden="true" /> Urutkan
-                  </span>
-                  <div className="segmented">
-                    {SORTS.map((option) => (
-                      <button
-                        key={option.value}
-                        type="button"
-                        className={sort === option.value ? 'is-active' : ''}
-                        aria-pressed={sort === option.value}
-                        onClick={() => updateParams({ sort: option.value, page: null })}
-                      >
-                        {option.label}
-                      </button>
-                    ))}
+                {flights.length > 0 ? (
+                  <div className="sort-control" role="group" aria-label="Urutkan hasil">
+                    <span className="sort-label">
+                      <SlidersHorizontal size={14} aria-hidden="true" /> Urutkan
+                    </span>
+                    <div className="segmented">
+                      {SORTS.map((option) => (
+                        <button
+                          key={option.value}
+                          type="button"
+                          className={sort === option.value ? 'is-active' : ''}
+                          aria-pressed={sort === option.value}
+                          onClick={() => updateParams({ sort: option.value, page: null })}
+                        >
+                          {option.short}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                ) : null}
               </div>
-
-              {isPastDate(date) ? (
-                <p className="date-note">
-                  Tanggal ini sudah lewat, tetapi jadwal demo tetap bisa dilihat dan dipesan selama datanya ada di
-                  server.
-                </p>
-              ) : null}
 
               {query.isLoading ? (
                 <div className="flight-list" aria-hidden="true">
@@ -192,8 +220,8 @@ export function SearchPage() {
               ) : flights.length === 0 ? (
                 <EmptyState
                   icon={<PlaneTakeoff size={26} />}
-                  title="Belum ada penerbangan untuk rute dan tanggal ini"
-                  description="Coba salah satu jadwal contoh bawaan backend di bawah, atau ubah rute dan tanggal pada formulir di atas."
+                  title="Belum ada penerbangan untuk tanggal ini"
+                  description="Coba salah satu jadwal contoh di bawah, atau ubah rute dan tanggal lewat tombol pencarian di atas."
                   action={<DemoRouteLinks passengers={passengers} cabinClass={cabinClass} className="demo-routes--center" />}
                 />
               ) : (
@@ -238,17 +266,14 @@ export function SearchPage() {
 
             <aside className="results-aside">
               <div className="aside-card aside-card--ink">
-                <span className="kicker kicker--light">Tips singkat</span>
-                <h3>Harga sudah termasuk pajak dan biaya.</h3>
-                <p>
-                  Angka yang kamu lihat adalah harga akhir per penumpang. Total otomatis menyesuaikan jumlah
-                  penumpang yang dipilih.
-                </p>
+                <span className="kicker kicker--light">Tenang aja</span>
+                <h3>Harga yang tampil sudah harga akhir.</h3>
+                <p>Sudah termasuk pajak dan biaya. Total menyesuaikan jumlah penumpang yang kamu pilih.</p>
               </div>
 
               <div className="aside-card">
                 <h3>Mau coba rute lain?</h3>
-                <p>Balik arah rute, atau pilih jadwal contoh lain yang tersedia di data demo.</p>
+                <p>Balik arah rute, atau pilih jadwal contoh yang tersedia di data demo.</p>
                 <Link to={swapUrl} className="button button--outline button--sm button--full">
                   Tukar arah rute
                 </Link>
@@ -259,35 +284,6 @@ export function SearchPage() {
                   className="demo-routes--stack"
                 />
               </div>
-
-              {query.data?.data ? (
-                <div className="aside-card aside-card--plain">
-                  <h3>Ringkasan</h3>
-                  <dl className="summary-list">
-                    <div>
-                      <dt>Rute</dt>
-                      <dd>
-                        {origin} → {destination}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Tanggal</dt>
-                      <dd>{formatCalendarDate(date, 'short')}</dd>
-                    </div>
-                    <div>
-                      <dt>Kabin</dt>
-                      <dd>{cabinLabel(cabinClass)}</dd>
-                    </div>
-                    <div>
-                      <dt>Penumpang</dt>
-                      <dd>{passengers} orang</dd>
-                    </div>
-                  </dl>
-                  <Link to="/" className="text-link">
-                    Ubah pencarian dari beranda <ArrowRight size={14} aria-hidden="true" />
-                  </Link>
-                </div>
-              ) : null}
             </aside>
           </div>
         </section>

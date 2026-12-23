@@ -120,7 +120,7 @@ export function TicketPage() {
           <header className="eticket-head">
             <div className="eticket-brand">
               <Logo inverted />
-              <span>E-TIKET · BOARDING PASS</span>
+              <span>E-TIKET</span>
             </div>
             <div className="eticket-pnr">
               <small>Kode booking / PNR</small>
@@ -173,7 +173,7 @@ export function TicketPage() {
             <div>
               <small>Kelas kabin</small>
               <strong>{cabinLabel(ticket.cabin_class)}</strong>
-              <span>Fare basis {ticket.fare_basis_code}</span>
+              <span>Kode tarif {ticket.fare_basis_code}</span>
             </div>
             <div>
               <small>Tanggal</small>
@@ -226,7 +226,7 @@ export function TicketPage() {
               </div>
               <strong className="mono">{ticket.qr_payload}</strong>
               <span>Tunjukkan kode QR ini saat boarding</span>
-              <small>Payload QR berisi kode booking (PNR).</small>
+              <small>Kode QR berisi kode booking (PNR).</small>
             </div>
           </section>
 

@@ -60,7 +60,7 @@ export function HomePage() {
 
           <div className="hero-stub" aria-hidden="true">
             <div className="hero-stub-head">
-              <span>Boarding pass</span>
+              <span>E-tiket</span>
               <span>KRC · 001</span>
             </div>
             <div className="hero-stub-route">
@@ -265,7 +265,7 @@ export function HomePage() {
             <span className="kicker kicker--light">Siap berangkat?</span>
             <h2>Kursimu menunggu. Tiketmu tinggal beberapa klik.</h2>
           </div>
-          <Link to="/" className="button button--sun button--lg">
+          <Link to="/search?origin=CGK&destination=DPS&departure_date=2026-12-20&passengers=1&cabin_class=ECONOMY" className="button button--sun button--lg">
             Cari penerbangan
             <ArrowRight size={18} aria-hidden="true" />
           </Link>

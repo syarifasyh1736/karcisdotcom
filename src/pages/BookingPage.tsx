@@ -5,6 +5,7 @@ import {
   BriefcaseBusiness,
   CalendarDays,
   Check,
+  ChevronDown,
   Clock3,
   LockKeyhole,
   Plane,
@@ -96,7 +97,8 @@ export function BookingPage() {
         <BackLink to={backUrl}>Kembali ke hasil pencarian</BackLink>
         <div className="page-head">
           <span className="kicker">Detail penerbangan</span>
-          <h1>Periksa penerbanganmu sebelum mengunci harga</h1>
+          <h1>Konfirmasi penerbangan</h1>
+          <p className="page-lede">Periksa jadwal dan harga, lalu kunci kursimu.</p>
         </div>
         <StepRail current={1} />
 
@@ -223,6 +225,7 @@ export function BookingPage() {
 
               <article className="content-card">
                 <h2>Rincian harga per penumpang</h2>
+                <p className="card-lede">Harga yang kamu lihat sudah termasuk pajak dan biaya.</p>
                 <dl className="price-breakdown">
                   <div>
                     <dt>Harga dasar</dt>
@@ -251,14 +254,26 @@ export function BookingPage() {
                   <span>Total untuk {fare.passengers} penumpang</span>
                   <strong>{formatIDR(fare.total_price_cents)}</strong>
                 </div>
-                <dl className="price-breakdown price-breakdown--compact">
-                  <div>
-                    <dt>
-                      {formatIDR(fare.total_per_passenger_cents)} × {fare.passengers}
-                    </dt>
-                    <dd>{formatIDR(fare.total_price_cents)}</dd>
-                  </div>
-                </dl>
+                <details className="price-details">
+                  <summary>
+                    Lihat rincian harga
+                    <ChevronDown size={15} aria-hidden="true" />
+                  </summary>
+                  <dl className="price-breakdown price-breakdown--compact">
+                    <div>
+                      <dt>Harga dasar × {fare.passengers}</dt>
+                      <dd>{formatIDR(fare.base_price_cents * fare.passengers)}</dd>
+                    </div>
+                    <div>
+                      <dt>Pajak × {fare.passengers}</dt>
+                      <dd>{formatIDR(fare.tax_cents * fare.passengers)}</dd>
+                    </div>
+                    <div>
+                      <dt>Biaya layanan × {fare.passengers}</dt>
+                      <dd>{formatIDR(fare.fee_cents * fare.passengers)}</dd>
+                    </div>
+                  </dl>
+                </details>
 
                 {!token ? (
                   <div className="inline-notice inline-notice--info inline-notice--compact">

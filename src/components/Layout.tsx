@@ -17,10 +17,10 @@ export function Layout() {
   const { user, token } = useAuth();
   const navigate = useNavigate();
 
-  function handleLogout() {
+  const handleLogout = () => {
     logout();
     navigate('/');
-  }
+  };
 
   return (
     <div className="app-shell">
@@ -53,8 +53,9 @@ export function Layout() {
                   </span>
                   <span className="account-name">{user.name}</span>
                 </Link>
-                <button type="button" className="icon-button" onClick={handleLogout} aria-label="Keluar dari akun">
-                  <LogOut size={18} aria-hidden="true" />
+                <button type="button" className="logout-button" onClick={handleLogout} aria-label="Keluar dari akun">
+                  <LogOut size={16} aria-hidden="true" />
+                  <span>Keluar</span>
                 </button>
               </>
             ) : (

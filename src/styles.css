@@ -373,6 +373,30 @@ ol {
     color 160ms ease;
 }
 
+.logout-button {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 650;
+  transition:
+    border-color 160ms ease,
+    color 160ms ease,
+    background-color 160ms ease;
+}
+
+.logout-button:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-soft);
+  color: var(--ink);
+}
+
 .icon-button:hover {
   background: rgba(8, 26, 49, 0.06);
   color: var(--ink);
@@ -878,6 +902,49 @@ ol {
   padding: 20px 22px;
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-sm);
+}
+
+.search-form-panel {
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
+}
+
+.search-form-panel.is-collapsed {
+  display: none;
+}
+
+.edit-search-toggle {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 8px 13px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink-3);
+  font-size: 0.82rem;
+  font-weight: 650;
+  box-shadow: var(--shadow-xs);
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.edit-search-toggle:hover {
+  border-color: var(--blue-line);
+  background: var(--blue-soft);
+}
+
+.edit-search-toggle svg:last-child {
+  margin-left: 2px;
+  transition: transform 160ms ease;
+}
+
+.edit-search-toggle svg:last-child.is-open {
+  transform: rotate(180deg);
 }
 
 .search-card-head {
@@ -1722,6 +1789,11 @@ select.input {
   color: var(--amber);
 }
 
+.seat-pill--out {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
 .flight-card-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 218px;
@@ -2388,6 +2460,45 @@ select.input {
   font-size: 0.68rem;
   font-weight: 700;
   white-space: nowrap;
+}
+
+.count-tag--ok {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.price-details {
+  margin-top: 4px;
+}
+
+.price-details summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 0;
+  color: var(--blue-deep);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.price-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.price-details summary svg {
+  transition: transform 160ms ease;
+}
+
+.price-details[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.price-details .price-breakdown--compact {
+  margin-top: 2px;
+  padding-top: 10px;
 }
 
 .mock-badge {
@@ -4446,6 +4557,10 @@ select.input {
     order: -1;
   }
 
+  .checkout-aside {
+    order: 0;
+  }
+
   .booking-aside .price-card,
   .checkout-aside .order-flight-card,
   .order-detail-aside .action-card {
@@ -4499,25 +4614,63 @@ select.input {
   }
 
   .header-inner {
-    gap: 15px;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    padding-top: 10px;
+  }
+
+  .logo-word {
+    font-size: 1.35rem;
+  }
+
+  .logo-mark {
+    width: 34px;
+    height: 34px;
+  }
+
+  .header-account {
+    gap: 5px;
+  }
+
+  .header-account .button--ink {
+    padding: 9px 11px;
+    font-size: 0.78rem;
+  }
+
+  .header-account .button--ghost {
+    padding: 9px 8px;
+    font-size: 0.78rem;
   }
 
   .main-nav {
-    gap: 2px;
+    order: 3;
+    width: 100%;
+    gap: 6px;
+    padding: 6px 0 8px;
+    border-top: 1px solid var(--line);
   }
 
   .nav-link {
-    min-width: 42px;
+    flex: 1;
+    min-height: 40px;
     justify-content: center;
-    padding: 8px;
-  }
-
-  .nav-link span {
-    display: none;
+    padding: 7px 10px;
+    font-size: 0.8rem;
   }
 
   .account-name {
     display: none;
+  }
+
+  .logout-button span {
+    display: none;
+  }
+
+  .logout-button {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    justify-content: center;
   }
 
   .hero h1 {
@@ -5000,10 +5153,6 @@ select.input {
 }
 
 @media (max-width: 480px) {
-  .header-account .button--ghost {
-    display: none;
-  }
-
   .route-grid {
     grid-template-columns: 1fr;
   }

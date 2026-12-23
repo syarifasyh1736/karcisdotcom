@@ -1,9 +1,10 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   BadgeCheck,
   CheckCircle2,
+  ChevronDown,
   CircleAlert,
   Clock3,
   CreditCard,
@@ -34,7 +35,7 @@ import {
   timeZoneLabel,
   titleLabel,
 } from '../lib/format';
-import { BackLink, ErrorNotice, LoadingBlock, StatusBadge, StepRail } from '../components/ui';
+import { BackLink, ErrorNotice, LoadingBlock, StatusBadge } from '../components/ui';
 
 type Draft = {
   type: PassengerType;
@@ -48,10 +49,19 @@ function emptyDraft(): Draft {
   return { type: 'ADULT', title: 'MR', first_name: '', last_name: '', id_number: '' };
 }
 
+const TITLES: { value: PassengerTitle; label: string }[] = [
+  { value: 'MR', label: 'Tn.' },
+  { value: 'MRS', label: 'Ny.' },
+  { value: 'MS', label: 'Nn.' },
+  { value: 'MISS', label: 'Nn. (belum menikah)' },
+  { value: 'DR', label: 'Dr.' },
+];
+
 export function CheckoutPage() {
   const { code = '' } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const paymentRef = useRef<HTMLElement | null>(null);
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [formError, setFormError] = useState('');
   const [paymentChoice, setPaymentChoice] = useState<'SUCCESS' | 'FAILED'>('SUCCESS');
@@ -85,6 +95,9 @@ export function CheckoutPage() {
     onSuccess: async () => {
       setFormError('');
       await queryClient.invalidateQueries({ queryKey: ['orders', code] });
+      window.setTimeout(() => {
+        paymentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 120);
     },
   });
 
@@ -98,7 +111,7 @@ export function CheckoutPage() {
       } else {
         setPaymentFeedback(
           choice === 'FAILED'
-            ? 'Simulasi pembayaran gagal dicatat. Pesanan tetap bisa dibayar lagi sebelum waktu tunggu habis.'
+            ? 'Pembayaran gagal tercatat. Kamu masih bisa mencoba lagi sebelum batas waktu habis.'
             : 'Pembayaran belum lunas. Periksa status pesanan lalu coba lagi.',
         );
       }
@@ -115,7 +128,7 @@ export function CheckoutPage() {
     for (let i = 0; i < drafts.length; i += 1) {
       const draft = drafts[i];
       if (!draft.first_name.trim() || !draft.last_name.trim()) {
-        setFormError(`Lengkapi nama depan dan nama belakang untuk penumpang ${i + 1}.`);
+        setFormError(`Nama depan dan nama belakang penumpang ${i + 1} belum lengkap.`);
         return;
       }
     }
@@ -162,7 +175,9 @@ export function CheckoutPage() {
   const hold = formatHoldCountdown(order.hold_expires_at, now);
   const isPending = order.status === 'PENDING_PAYMENT';
   const canPay = isPending && passengersComplete && !hold.expired;
-  const step = order.status === 'PAID' ? 4 : passengersComplete ? 3 : 2;
+  const durationMinutes = Math.round(
+    (new Date(order.arrival_at).getTime() - new Date(order.departure_at).getTime()) / 60000,
+  );
 
   return (
     <div className="page page--checkout">
@@ -171,31 +186,29 @@ export function CheckoutPage() {
 
         <div className="page-head page-head--row">
           <div>
-            <span className="kicker">Checkout · {order.code}</span>
+            <span className="kicker">Pesanan · {order.code}</span>
             <h1>
               {order.status === 'PAID'
                 ? 'Pembayaran selesai'
                 : isPending
                   ? passengersComplete
                     ? 'Selesaikan pembayaran'
-                    : 'Lengkapi data penumpang'
+                    : 'Isi data penumpang'
                   : 'Pesanan ini sudah tidak aktif'}
             </h1>
           </div>
           <StatusBadge status={order.status} />
         </div>
 
-        <StepRail current={step as 1 | 2 | 3 | 4} />
-
         {isPending ? (
           <div className={`hold-banner ${hold.urgent ? 'hold-banner--urgent' : ''} ${hold.expired ? 'hold-banner--expired' : ''}`}>
             <Clock3 size={20} aria-hidden="true" />
             <div>
-              <strong>{hold.expired ? 'Waktu tunggu harga sudah habis' : 'Harga & kursi sedang ditahan'}</strong>
+              <strong>{hold.expired ? 'Waktu tunggu harga sudah habis' : 'Harga & kursi ditahan untukmu'}</strong>
               <p>
                 {hold.expired
-                  ? 'Pesanan ini akan segera ditandai kedaluwarsa oleh sistem. Buat pesanan baru untuk mencoba lagi.'
-                  : 'Selesaikan data penumpang dan pembayaran sebelum waktu tunggu berakhir.'}
+                  ? 'Pesanan ini akan ditandai kedaluwarsa. Buat pesanan baru untuk mencoba lagi.'
+                  : 'Selesaikan pembayaran sebelum waktu di sebelah habis.'}
               </p>
             </div>
             <span className="hold-timer" aria-live="polite">
@@ -209,7 +222,7 @@ export function CheckoutPage() {
             <CheckCircle2 size={28} aria-hidden="true" />
             <div>
               <h2>Tiketmu sudah terbit</h2>
-              <p>Pembayaran tercatat lunas. Buka e-tiket untuk melihat PNR dan kode QR.</p>
+              <p>Pembayaran tercatat lunas. Buka e-tiket untuk melihat kode booking dan kode QR.</p>
             </div>
             <Link to={`/orders/${order.code}/ticket`} className="button button--primary">
               <Ticket size={17} aria-hidden="true" /> Buka e-tiket
@@ -236,11 +249,11 @@ export function CheckoutPage() {
               <section className="content-card">
                 <div className="card-heading">
                   <div>
-                    <span className="kicker">Langkah 2 selesai</span>
+                    <span className="kicker">Langkah 1 · selesai</span>
                     <h2>Data penumpang</h2>
                   </div>
-                  <span className="count-tag">
-                    {existingPassengers.length}/{order.passenger_count} penumpang
+                  <span className="count-tag count-tag--ok">
+                    <BadgeCheck size={13} aria-hidden="true" /> Sudah lengkap
                   </span>
                 </div>
                 <ul className="passenger-summary">
@@ -265,7 +278,7 @@ export function CheckoutPage() {
               <section className="content-card">
                 <div className="card-heading">
                   <div>
-                    <span className="kicker">Langkah 2 dari 4</span>
+                    <span className="kicker">Langkah 1 dari 2</span>
                     <h2>Data penumpang</h2>
                   </div>
                   <span className="count-tag">
@@ -273,8 +286,8 @@ export function CheckoutPage() {
                   </span>
                 </div>
                 <p className="card-lede">
-                  Isi data untuk <strong>{needed} penumpang tersisa</strong>. Jumlah harus sama dengan jumlah
-                  penumpang yang dipesan agar pembayaran bisa diproses.
+                  Isi data <strong>{needed} penumpang</strong> sesuai jumlah yang dipesan. Setelah disimpan, kamu
+                  langsung bisa membayar.
                 </p>
 
                 <form onSubmit={handlePassengerSubmit} className="passenger-form" noValidate>
@@ -295,11 +308,11 @@ export function CheckoutPage() {
                             value={draft.title}
                             onChange={(event) => updateDraft(index, { title: event.target.value as PassengerTitle })}
                           >
-                            <option value="MR">Tn. (MR)</option>
-                            <option value="MRS">Ny. (MRS)</option>
-                            <option value="MS">Nn. (MS)</option>
-                            <option value="MISS">Nn. (MISS)</option>
-                            <option value="DR">Dr. (DR)</option>
+                            {TITLES.map((option) => (
+                              <option key={option.value} value={option.value}>
+                                {option.label}
+                              </option>
+                            ))}
                           </select>
                         </div>
                         <div className="field">
@@ -386,30 +399,30 @@ export function CheckoutPage() {
                         'Menyimpan…'
                       ) : (
                         <>
-                          <UserRoundPlus size={18} aria-hidden="true" /> Simpan data penumpang
+                          <UserRoundPlus size={18} aria-hidden="true" /> Simpan &amp; lanjut ke pembayaran
                         </>
                       )}
                     </button>
-                    <span className="form-actions-note">Data ini akan tercetak di e-tiket.</span>
+                    <span className="form-actions-note">Nama akan tercetak di e-tiket.</span>
                   </div>
                 </form>
               </section>
             )}
 
             {isPending && passengersComplete ? (
-              <section className="content-card payment-card">
+              <section className="content-card payment-card" ref={paymentRef} id="pembayaran">
                 <div className="card-heading">
                   <div>
-                    <span className="kicker">Langkah 3 dari 4</span>
-                    <h2>Simulasi pembayaran</h2>
+                    <span className="kicker">Langkah 2 dari 2</span>
+                    <h2>Pembayaran</h2>
                   </div>
                   <span className="mock-badge">
-                    <FlaskConical size={14} aria-hidden="true" /> Mode simulasi
+                    <FlaskConical size={14} aria-hidden="true" /> Simulasi
                   </span>
                 </div>
                 <p className="card-lede">
-                  Tidak ada uang sungguhan yang ditagihkan. Pilih hasil pembayaran yang ingin kamu uji, lalu tekan
-                  tombol di bawah.
+                  Ini pembayaran tiruan—tidak ada uang sungguhan yang ditagihkan. Pilih hasil yang ingin kamu coba,
+                  lalu tekan tombol bayar.
                 </p>
 
                 {order.payment_status === 'FAILED' ? (
@@ -450,7 +463,7 @@ export function CheckoutPage() {
                     </span>
                     <span>
                       <strong>Pembayaran berhasil</strong>
-                      <small>Pesanan menjadi lunas dan e-tiket langsung terbit.</small>
+                      <small>Pesanan lunas dan e-tiket langsung terbit.</small>
                     </span>
                   </label>
                   <label className={`payment-option ${paymentChoice === 'FAILED' ? 'is-selected' : ''}`}>
@@ -470,7 +483,7 @@ export function CheckoutPage() {
                     </span>
                     <span>
                       <strong>Pembayaran gagal</strong>
-                      <small>Pesanan tetap menunggu pembayaran dan bisa dicoba lagi.</small>
+                      <small>Pesanan tetap menunggu dan bisa dicoba lagi.</small>
                     </span>
                   </label>
                 </fieldset>
@@ -559,17 +572,13 @@ export function CheckoutPage() {
                 </div>
                 <div>
                   <dt>Durasi</dt>
-                  <dd>{formatDuration(Math.round((new Date(order.arrival_at).getTime() - new Date(order.departure_at).getTime()) / 60000))}</dd>
+                  <dd>{formatDuration(durationMinutes)}</dd>
                 </div>
                 <div>
                   <dt>Penumpang</dt>
                   <dd>
                     <UsersRound size={13} aria-hidden="true" /> {order.passenger_count} orang
                   </dd>
-                </div>
-                <div>
-                  <dt>Kode booking</dt>
-                  <dd className="mono">{order.code}</dd>
                 </div>
               </dl>
 
@@ -578,20 +587,26 @@ export function CheckoutPage() {
                 <strong>{formatIDR(order.total_price_cents)}</strong>
               </div>
 
-              <dl className="price-breakdown price-breakdown--compact">
-                <div>
-                  <dt>Harga dasar × {order.passenger_count}</dt>
-                  <dd>{formatIDR(order.base_price_cents * order.passenger_count)}</dd>
-                </div>
-                <div>
-                  <dt>Pajak × {order.passenger_count}</dt>
-                  <dd>{formatIDR(order.tax_cents * order.passenger_count)}</dd>
-                </div>
-                <div>
-                  <dt>Biaya layanan × {order.passenger_count}</dt>
-                  <dd>{formatIDR(order.fee_cents * order.passenger_count)}</dd>
-                </div>
-              </dl>
+              <details className="price-details">
+                <summary>
+                  Lihat rincian harga
+                  <ChevronDown size={15} aria-hidden="true" />
+                </summary>
+                <dl className="price-breakdown price-breakdown--compact">
+                  <div>
+                    <dt>Harga dasar × {order.passenger_count}</dt>
+                    <dd>{formatIDR(order.base_price_cents * order.passenger_count)}</dd>
+                  </div>
+                  <div>
+                    <dt>Pajak × {order.passenger_count}</dt>
+                    <dd>{formatIDR(order.tax_cents * order.passenger_count)}</dd>
+                  </div>
+                  <div>
+                    <dt>Biaya layanan × {order.passenger_count}</dt>
+                    <dd>{formatIDR(order.fee_cents * order.passenger_count)}</dd>
+                  </div>
+                </dl>
+              </details>
 
               <p className="secure-note">
                 <ShieldCheck size={15} aria-hidden="true" /> Simulasi aman—tidak ada data pembayaran nyata yang
